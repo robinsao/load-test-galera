@@ -69,6 +69,8 @@ k6 run --iterations 5000 write.js
 k6 run --iterations 5000 read.js
 ```
 
+(The package.json file only contains type hints. You don't actually need to install the dependencies with `npm install`)
+
 You should expect to see that all writes go to node3. This is because in the docker compose file, node 3 has the highest IP address.
 
 You can filter by node in the "Instance" dropdown at the top.
