@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'galera_cluster'
+    static_configs:
+      - targets:
+          - 'mysqld-exporter-node1:9104'
+          - 'mysqld-exporter-node2:9104'
+          - 'mysqld-exporter-node3:9104'

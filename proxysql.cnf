@@ -1,0 +1,89 @@
+datadir="/var/lib/proxysql"
+
+admin_variables=
+{
+    admin_credentials="admin:admin"
+}
+
+mysql_variables=
+{
+    monitor_username="proxysql"
+    monitor_password="monitor_password"
+    threads=4
+    max_connections=2048
+}
+
+mysql_servers =
+(
+  {
+    address="172.252.0.11"
+    port=3306
+    hostgroup=10
+    max_connections=1000
+  },
+  {
+    address="172.252.0.12"
+    port=3306
+    hostgroup=10
+    max_connections=1000
+  },
+  {
+    address="172.252.0.13"
+    port=3306
+    hostgroup=10
+    max_connections=1000
+  },
+)
+mysql_users=
+(
+  {
+      username = "sysbench"
+      password = "sysbench"
+      default_hostgroup = 10
+      transaction_persistent = 1
+  }
+)
+
+mysql_query_rules =
+(
+    # Route SETs to primary
+    {
+        rule_id=100
+        active=1
+        match_pattern="^SET.*"
+        destination_hostgroup=10
+        apply=1
+    },
+
+
+    # Route writes to primary
+    {
+        rule_id=200
+        active=1
+        match_pattern="SELECT.*FOR UPDATE"
+        destination_hostgroup=10
+        apply=1
+    },
+
+    # Route SELECTs to replicas
+    {
+        rule_id=300
+        active=1
+        match_pattern="^SELECT.*"
+        destination_hostgroup=20
+        apply=0
+    }
+)
+
+mysql_galera_hostgroups =
+(
+    {
+        writer_hostgroup=10
+        backup_writer_hostgroup=20
+        reader_hostgroup=30
+        offline_hostgroup=40
+        active=1
+        max_writers=1
+        writer_is_also_reader=2
+    }
+)

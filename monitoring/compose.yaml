@@ -1,0 +1,60 @@
+services:
+  prometheus:
+    image: prom/prometheus:v3.13.1
+    container_name: prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.1.1
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/provisioning/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  # --- Galera Node Exporters ---
+  mysqld-exporter-node1:
+    image: prom/mysqld-exporter:v0.19.0
+    container_name: exporter_node1
+    volumes:
+      - ./node1-exporter.cnf:/etc/.my.cnf:ro
+    command:
+      - "--config.my-cnf=/etc/.my.cnf"
+      - "--collect.info_schema.innodb_metrics"
+      - "--collect.global_status"
+    ports:
+      - "9104:9104"
+    restart: unless-stopped
+
+  mysqld-exporter-node2:
+    image: prom/mysqld-exporter:v0.19.0
+    container_name: exporter_node2
+    volumes:
+      - ./node2-exporter.cnf:/etc/.my.cnf:ro
+    command:
+      - "--config.my-cnf=/etc/.my.cnf"
+      - "--collect.info_schema.innodb_metrics"
+      - "--collect.global_status"
+    restart: unless-stopped
+
+  mysqld-exporter-node3:
+    image: prom/mysqld-exporter:v0.19.0
+    container_name: exporter_node3
+    volumes:
+      - ./node3-exporter.cnf:/etc/.my.cnf:ro
+    command:
+      - "--config.my-cnf=/etc/.my.cnf"
+      - "--collect.info_schema.innodb_metrics"
+      - "--collect.global_status"
+    restart: unless-stopped

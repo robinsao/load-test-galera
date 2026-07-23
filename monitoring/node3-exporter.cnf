@@ -1,0 +1,5 @@
+[client]
+user=exporter
+password=StrongExporterPassword123!
+host=172.252.0.13
+port=3306

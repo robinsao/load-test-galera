@@ -1,0 +1,133 @@
+version: "3.9"
+
+services:
+  galera1:
+    image: mariadb:12.2.2-noble
+    container_name: galera1
+    hostname: galera1
+    restart: unless-stopped
+
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpassword
+
+    command: >
+      --wsrep_on=ON
+      --wsrep_provider=/usr/lib/galera/libgalera_smm.so
+      --wsrep_cluster_name=my_galera_cluster
+      --wsrep_cluster_address=gcomm://
+      --wsrep_node_name=galera1
+      --wsrep_node_address=galera1
+      --wsrep_sst_method=mariabackup
+      --binlog_format=ROW
+      --default_storage_engine=InnoDB
+      --innodb_autoinc_lock_mode=2
+
+    ports:
+      - "3306:3306"
+
+    volumes:
+      - ./init-sqls:/docker-entrypoint-initdb.d
+
+    networks:
+      galera:
+        ipv4_address: 172.252.0.11
+
+  galera2:
+    image: mariadb:12.2.2-noble
+    container_name: galera2
+    hostname: galera2
+    restart: unless-stopped
+
+    depends_on:
+      - galera1
+
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpassword
+
+    command: >
+      --wsrep_on=ON
+      --wsrep_provider=/usr/lib/galera/libgalera_smm.so
+      --wsrep_cluster_name=my_galera_cluster
+      --wsrep_cluster_address=gcomm://galera1,galera2,galera3
+      --wsrep_node_name=galera2
+      --wsrep_node_address=galera2
+      --wsrep_sst_method=mariabackup
+      --binlog_format=ROW
+      --default_storage_engine=InnoDB
+      --innodb_autoinc_lock_mode=2
+
+    networks:
+      galera:
+        ipv4_address: 172.252.0.12
+
+  galera3:
+    image: mariadb:12.2.2-noble
+    container_name: galera3
+    hostname: galera3
+    restart: unless-stopped
+
+    depends_on:
+      - galera1
+
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpassword
+
+    command: >
+      --wsrep_on=ON
+      --wsrep_provider=/usr/lib/galera/libgalera_smm.so
+      --wsrep_cluster_name=my_galera_cluster
+      --wsrep_cluster_address=gcomm://galera1,galera2,galera3
+      --wsrep_node_name=galera3
+      --wsrep_node_address=galera3
+      --wsrep_sst_method=mariabackup
+      --binlog_format=ROW
+      --default_storage_engine=InnoDB
+      --innodb_autoinc_lock_mode=2
+
+    # volumes:
+    #   - ./node3:/var/lib/mysql
+    networks:
+      galera:
+        ipv4_address: 172.252.0.13
+
+  proxysql:
+    image: proxysql/proxysql:3.0.9-debian
+    container_name: proxysql
+    hostname: proxysql
+
+    ports:
+      - "6033:6033" # MySQL clients
+      - "6032:6032" # Admin interface
+      - "6070:6070"
+
+    volumes:
+      - ./proxysql.cnf:/etc/proxysql.cnf
+
+    depends_on:
+      - galera1
+      - galera2
+      - galera3
+
+    networks:
+      galera:
+        ipv4_address: 172.252.0.10
+
+  adminer:
+    image: adminer:latest
+    container_name: adminer
+    restart: unless-stopped
+
+    ports:
+      - "8080:8080"
+
+    networks:
+      galera:
+
+networks:
+  galera:
+    driver: bridge
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.252.0.0/24
+          gateway: 172.252.0.1
