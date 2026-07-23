@@ -57,7 +57,7 @@ Here are some more grafana dashboards you may be interested in importing:
 
 Make sure you have k6 binary installed: https://grafana.com/docs/k6/latest/set-up/install-k6/.
 
-While the benchmark, you should run `docker compose stats` to view the performance of each galera node.
+While running the benchmark, you should run `docker compose stats` to view the performance of each galera node.
 
 You can run load test as follows:
 
