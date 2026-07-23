@@ -66,7 +66,9 @@ You can run load test as follows:
 k6 run --iterations 5000 write.js
 
 # If you wanna test reads
-k6 run --iterations 5000 read.js
+k6 run test-reads/seed.js
+k6 run --iterations 20000 test-reads/read.js
+# You can always increase the iterations (# of SELECTs) count for read.js, but don't set iterations count for seed.js
 ```
 
 (The package.json file only contains type hints. You don't actually need to install the dependencies with `npm install`)
@@ -74,3 +76,13 @@ k6 run --iterations 5000 read.js
 You should expect to see that all writes go to node3. This is because in the docker compose file, node 3 has the highest IP address.
 
 You can filter by node in the "Instance" dropdown at the top.
+
+You can verify that write traffic went to node 3 and reads went to nodes 1 and 2 in two ways:
+
+1. Grafana network graph: Filter the network graph to only show each specific node. You should see a couple kBps (not kbps!) inbound network IO for node 3, while node1 or node2 shows little or no inbound network IO.
+2. Via the CPU, MEM, and NET I/O stat in `docker compose stats` while running the tests.
+
+   Expect higher stats for node 3 during write tests.
+   Expect higher stats for nodes 1 and 2 during read tests.
+
+The `Command Counters` graph in Grafana is actually useless for tracking queries on a **_per-node basis_**. It instead tracks commands cluster-wide.
